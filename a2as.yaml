@@ -1,0 +1,110 @@
+manifest:
+  version: "0.1.3"
+  schema: https://a2as.org/cert/schema
+  subject:
+    name: ososerious/google-adk-agents
+    source: https://github.com/ososerious/google-adk-agents
+    branch: main
+    commit: "37fb359d"
+    scope: [app/agent.py]
+  issued:
+    by: A2AS.org
+    at: '2026-02-11T16:57:15Z'
+    url: https://a2as.org/certified/agents/ososerious/google-adk-agents
+  signatures:
+    digest: sha256:8KPJIYInE97VXdMK5bnoXYVb37AlX-5ANoz0eYM5KLY
+    key: ed25519:sjnJIjtSxklkltUdDIvBpORZJgz9RHneCg4eR3QKdj8
+    sig: ed25519:pPQaoGlCriQfX-MSw5gLO2nHaUiEF04CHtNJ9X2jjXEbmJtQeVm4MJIfFFkfYx3psVi2q37xQ2OrYOUdjYa1DQ
+
+agents:
+  base_agent:
+    type: instance
+    models: ['ollama_chat/llama3.2:latest']
+    tools: [get_stock_price, get_evm_balance, get_cosmos_balance_placeholder]
+    params:
+      name: root_agent
+      description: A helpful agent that gets stock or crypto prices.
+      instruction: ['You are a financial assistant. Always use the provided tools to get financial information.Use get_stock_price
+          for stock ticker symbols, including the ticker symbol in your response.Use get_evm_balance to fetch ETH balances
+          for EVM addresses, requiring an address and optionally an RPC URL.Use get_cosmos_balance_placeholder for Cosmos
+          chain balances, requiring an address, chain ID, and denomination.When responding, include the relevant addresses,
+          ticker symbols, chain IDs, and denominations.']
+
+models:
+  ollama_chat/llama3.2:latest:
+    type: function
+    agents: [base_agent]
+    params:
+      wrapper: LiteLlm
+      model: ollama_chat/llama3.2:latest
+
+tools:
+  get_cosmos_balance_placeholder:
+    type: function
+    agents: [base_agent]
+    params:
+      description: |-
+        Placeholder tool to demonstrate Cosmos chain interaction.
+        In a real implementation, this would use a Cosmos SDK client or make direct API calls.
+
+        Args:
+            address (str): The Cosmos wallet address.
+            chain_id (str): The ID of the Cosmos chain (e.g., "cosmoshub-4").
+            denom (str): The denomination of the token (e.g., "uatom").
+
+        Returns:
+            dict: A dictionary containing the address, mock balance, chain_id, and denom.
+  get_evm_balance:
+    type: function
+    agents: [base_agent]
+    params:
+      description: |-
+        Fetch the ETH balance of a given EVM address.
+
+        Args:
+            address (str): The EVM wallet address.
+            rpc_url (str): The RPC URL of the EVM chain. Defaults to Ethereum Mainnet (Infura).
+                           Replace 'YOUR_INFURA_PROJECT_ID' with your actual Infura Project ID.
+
+        Returns:
+            dict: A dictionary containing the address and its balance in Ether.
+  get_stock_price:
+    type: function
+    agents: [base_agent]
+    params:
+      description: |-
+        Fetch the current price of a stocck price for a given ticker symbol.
+
+        Args:
+             ticker (str): The stock ticker symbol.
+
+        Returns:
+            float: The current price of the stock.
+
+imports:
+  Agent: google.adk.agents.Agent
+  agent: agent
+  HTTPProvider: web3.HTTPProvider
+  LiteLlm: google.adk.models.lite_llm.LiteLlm
+  Web3: web3.Web3
+  yf: yfinance
+
+functions:
+  get_cosmos_balance_placeholder:
+    type: sync
+    module: app.agent
+    args: [address, chain_id, denom]
+    params:
+      returns: dict
+  get_evm_balance:
+    type: sync
+    module: app.agent
+    args: [address, rpc_url]
+    params:
+      returns: dict
+  get_stock_price:
+    type: sync
+    module: app.agent
+    args: [ticker]
+    params:
+      returns: float
